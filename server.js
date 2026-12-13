@@ -8,7 +8,8 @@ app.use(express.static('public'));
 
 const BOT_TOKEN = '9287101085:AAEbZFDwUzKxYuspz_M9dOaTGUf-avzGgFA';
 const CHANNEL_ID = '-1002019533448';
-const TELEGRAM_API = 'https://telegram.org' + BOT_TOKEN;
+const TELEGRAM_API = 'https://api.telegram.org/bot' + BOT_TOKEN;
+
 
 
 const DATA_FILE = './data.json';
