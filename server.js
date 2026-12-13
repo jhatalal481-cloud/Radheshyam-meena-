@@ -3,6 +3,7 @@ const axios = require('axios');
 const fs = require('fs');
 const app = express();
 
+app.set('trust proxy', true);
 app.use(express.json());
 app.use(express.static('public'));
 
@@ -12,6 +13,9 @@ const TELEGRAM_API = 'https://api.telegram.org/bot' + BOT_TOKEN;
 
 const DATA_FILE = './data.json';
 let stats = { views: 0, clicks: 0, joined: 0, left: 0, budget: 0, spent: 0, members: [] };
+
+const viewedIPs = new Set();
+const clickedIPs = new Map();
 
 if (fs.existsSync(DATA_FILE)) {
   stats = JSON.parse(fs.readFileSync(DATA_FILE));
@@ -26,21 +30,44 @@ function getTodayDate() {
   return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
 }
 
+function getClientIP(req) {
+  return (req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+}
+
+function isBotRequest(req) {
+  const ua = (req.headers['user-agent'] || '').toLowerCase();
+  return !ua || /bot|crawler|spider|facebookexternalhit|facebot|slurp|mediapartners|headless|phantom|selenium|curl|wget|python/i.test(ua);
+}
+
 app.post('/api/view', (req, res) => {
-  stats.views++;
-  saveData();
+  if (isBotRequest(req)) return res.json({ ok: false });
+  const ip = getClientIP(req);
+  if (ip && !viewedIPs.has(ip)) {
+    viewedIPs.add(ip);
+    stats.views++;
+    saveData();
+  }
   res.json({ ok: true });
 });
 
 app.post('/api/click', async (req, res) => {
-  stats.clicks++;
-  saveData();
+  if (isBotRequest(req)) return res.status(403).json({ error: 'Bot blocked' });
+  const ip = getClientIP(req);
+
+  if (ip && clickedIPs.has(ip)) {
+    return res.json({ link: clickedIPs.get(ip) });
+  }
+
   try {
     const response = await axios.post(TELEGRAM_API + '/createChatInviteLink', {
       chat_id: CHANNEL_ID,
       creates_join_request: true
     });
-    res.json({ link: response.data.result.invite_link });
+    const inviteLink = response.data.result.invite_link;
+    if (ip) clickedIPs.set(ip, inviteLink);
+    stats.clicks++;
+    saveData();
+    res.json({ link: inviteLink });
   } catch (err) {
     res.status(500).json({ error: 'Bot ko Channel me Admin banayein' });
   }
