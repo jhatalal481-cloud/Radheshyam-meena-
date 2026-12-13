@@ -10,8 +10,6 @@ const BOT_TOKEN = '9287101085:AAEbZFDwUzKxYuspz_M9dOaTGUf-avzGgFA';
 const CHANNEL_ID = '-1002019533448';
 const TELEGRAM_API = 'https://api.telegram.org/bot' + BOT_TOKEN;
 
-
-
 const DATA_FILE = './data.json';
 let stats = { views: 0, clicks: 0, joined: 0, left: 0, budget: 0, spent: 0 };
 
@@ -43,23 +41,20 @@ app.post('/api/click', async (req, res) => {
 });
 
 app.post('/webhook', async (req, res) => {
-  if (req.body.chat_join_request) {
-    const reqData = req.body.chat_join_request;
-    try {
-      await axios.post(TELEGRAM_API + '/approveChatJoinRequest', {
-        chat_id: reqData.chat.id,
-        user_id: reqData.from.id
-      });
-      stats.joined++;
-      saveData();
-    } catch (e) {}
-  }
+  // अब यहाँ Auto-Approve हटा दिया गया है, रिक्वेस्ट पेंडिंग रहेगी
 
   const member = req.body.chat_member;
   if (member) {
     const oldS = member.old_chat_member.status;
     const newS = member.new_chat_member.status;
-    if (oldS === 'member' && (newS === 'left' || newS === 'kicked')) {
+
+    // जब आप खुद रिक्वेस्ट Approve करेंगे और यूज़र Member बनेगा, तब Joined बढ़ेगा
+    if ((oldS === 'left' || oldS === 'kicked') && newS === 'member') {
+      stats.joined++;
+      saveData();
+    } 
+    // जब यूज़र चैनल छोड़ेगा, तब Left बढ़ेगा
+    else if (oldS === 'member' && (newS === 'left' || newS === 'kicked')) {
       stats.left++;
       saveData();
     }
