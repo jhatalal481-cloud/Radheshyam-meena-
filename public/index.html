@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>तकदीर का बादशाह - Join Telegram</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 50px 20px; background: #f4f6f8; }
+    .box { max-width: 400px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    button { background: #0088cc; color: white; border: none; padding: 15px 30px; font-size: 18px; border-radius: 8px; cursor: pointer; width: 100%; margin-top: 20px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>तकदीर का बादशाह</h2>
+    <p>हमारे Telegram चैनल से जुड़ने के लिए नीचे क्लिक करें</p>
+    <button id="joinBtn" onclick="joinChannel()">JOIN TELEGRAM CHANNEL</button>
+  </div>
+  <script>
+    fetch('/api/view', { method: 'POST' });
+    async function joinChannel() {
+      const btn = document.getElementById('joinBtn');
+      btn.innerText = 'लिंक बन रहा है...';
+      const res = await fetch('/api/click', { method: 'POST' });
+      const data = await res.json();
+      if (data.link) { window.location.href = data.link; }
+      else { alert(data.error); btn.innerText = 'JOIN TELEGRAM CHANNEL'; }
+    }
+  </script>
+</body>
+</html>
