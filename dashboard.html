@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>तकदीर का बादशाह - Live Report</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; background: #f8f9fa; padding: 20px; color: #111; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .live { color: #16a34a; font-weight: bold; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 500px; margin: auto; }
+    .card { background: white; padding: 18px; border-radius: 12px; border: 1px solid #e5e7eb; }
+    .card.green { background: #ecfdf5; border-color: #a7f3d0; }
+    .card.red { background: #fef2f2; border-color: #fecaca; }
+    .title { font-size: 12px; color: #6b7280; font-weight: 600; text-transform: uppercase; }
+    .num { font-size: 32px; font-weight: 800; margin: 8px 0; }
+    .green .num { color: #16a34a; }
+    .red .num { color: #dc2626; }
+    .sub { font-size: 13px; color: #6b7280; }
+    .ad-form { max-width: 500px; margin: 20px auto; background: white; padding: 15px; border-radius: 12px; border: 1px solid #e5e7eb; }
+    input { padding: 8px; width: 38%; margin-right: 5px; border: 1px solid #ccc; border-radius: 6px; }
+    button { padding: 8px 15px; background: #111; color: white; border: none; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div style="max-width: 500px; margin: auto;">
+    <div class="header">
+      <div><h2 style="margin:0;">तकदीर का बादशाह</h2><small style="color:#666;">Live performance report</small></div>
+      <span class="live">● Live</span>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="title">Landing Page Views</div><div class="num" id="views">0</div><div class="sub">Saw your page</div></div>
+      <div class="card"><div class="title">Clicked Join</div><div class="num" id="clicks">0</div><div class="sub" id="clickPct">0% of views</div></div>
+      <div class="card"><div class="title">Joined Channel</div><div class="num" id="joined">0</div><div class="sub" id="joinPct">0% click → join</div></div>
+      <div class="card green"><div class="title">Active Members</div><div class="num" id="active">0</div><div class="sub">Still in channel</div></div>
+      <div class="card red"><div class="title">Left Channel</div><div class="num" id="left">0</div><div class="sub" id="churnPct">0% churn</div></div>
+      <div class="card"><div class="title">Daily Budget</div><div class="num" id="budget">-</div><div class="sub">Per day</div></div>
+      <div class="card"><div class="title">Spent</div><div class="num" id="spent">-</div><div class="sub">So far</div></div>
+      <div class="card"><div class="title">Cost / Join</div><div class="num" id="cpj">-</div><div class="sub">Per subscriber</div></div>
+    </div>
+    <div class="ad-form">
+      <div class="title" style="margin-bottom:8px;">Update Ad Spend (₹)</div>
+      <input type="number" id="inBudget" placeholder="Daily Budget">
+      <input type="number" id="inSpent" placeholder="Total Spent">
+      <button onclick="saveAd()">Save</button>
+    </div>
+  </div>
+  <script>
+    async function loadStats() {
+      const res = await fetch('/api/stats');
+      const d = await res.json();
+      const active = d.joined - d.left;
+      document.getElementById('views').innerText = d.views;
+      document.getElementById('clicks').innerText = d.clicks;
+      document.getElementById('clickPct').innerText = (d.views ? Math.round((d.clicks / d.views) * 100) : 0) + '% of views';
+      document.getElementById('joined').innerText = d.joined;
+      document.getElementById('joinPct').innerText = (d.clicks ? Math.round((d.joined / d.clicks) * 100) : 0) + '% click → join';
+      document.getElementById('active').innerText = active;
+      document.getElementById('left').innerText = d.left;
+      document.getElementById('churnPct').innerText = (d.joined ? Math.round((d.left / d.joined) * 100) : 0) + '% churn';
+      if (d.budget > 0) document.getElementById('budget').innerText = '₹' + d.budget;
+      if (d.spent > 0) {
+        document.getElementById('spent').innerText = '₹' + d.spent;
+        document.getElementById('cpj').innerText = '₹' + (d.joined > 0 ? (d.spent / d.joined).toFixed(1) : d.spent);
+      }
+    }
+    async function saveAd() {
+      const budget = document.getElementById('inBudget').value;
+      const spent = document.getElementById('inSpent').value;
+      await fetch('/api/update-ad', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ budget, spent }) });
+      loadStats();
+    }
+    loadStats();
+    setInterval(loadStats, 3000);
+  </script>
+</body>
+</html>
