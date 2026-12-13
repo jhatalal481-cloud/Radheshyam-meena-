@@ -8,16 +8,22 @@ app.use(express.static('public'));
 
 const BOT_TOKEN = '9287101085:AAEbZFDwUzKxYuspz_M9dOaTGUf-avzGgFA';
 const CHANNEL_ID = '-1002019533448';
-const TELEGRAM_API = 'https://api.telegram.org/bot' + BOT_TOKEN;
+const TELEGRAM_API = 'https://api.telegram/bot.org' + BOT_TOKEN;
 
 const DATA_FILE = './data.json';
-let stats = { views: 0, clicks: 0, joined: 0, left: 0, budget: 0, spent: 0 };
+let stats = { views: 0, clicks: 0, joined: 0, left: 0, budget: 0, spent: 0, members: [] };
 
 if (fs.existsSync(DATA_FILE)) {
   stats = JSON.parse(fs.readFileSync(DATA_FILE));
+  if (!stats.members) stats.members = [];
 }
 function saveData() {
   fs.writeFileSync(DATA_FILE, JSON.stringify(stats));
+}
+
+function getTodayDate() {
+  const d = new Date();
+  return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
 }
 
 app.post('/api/view', (req, res) => {
@@ -41,21 +47,38 @@ app.post('/api/click', async (req, res) => {
 });
 
 app.post('/webhook', async (req, res) => {
-  // अब यहाँ Auto-Approve हटा दिया गया है, रिक्वेस्ट पेंडिंग रहेगी
-
   const member = req.body.chat_member;
   if (member) {
     const oldS = member.old_chat_member.status;
     const newS = member.new_chat_member.status;
+    const user = member.new_chat_member.user;
+    const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'User';
 
-    // जब आप खुद रिक्वेस्ट Approve करेंगे और यूज़र Member बनेगा, तब Joined बढ़ेगा
     if ((oldS === 'left' || oldS === 'kicked') && newS === 'member') {
       stats.joined++;
+      stats.members.unshift({
+        id: user.id,
+        name: fullName,
+        joinedDate: getTodayDate(),
+        leftDate: '-',
+        status: 'Active'
+      });
       saveData();
-    } 
-    // जब यूज़र चैनल छोड़ेगा, तब Left बढ़ेगा
-    else if (oldS === 'member' && (newS === 'left' || newS === 'kicked')) {
+    } else if (oldS === 'member' && (newS === 'left' || newS === 'kicked')) {
       stats.left++;
+      const existing = stats.members.find(m => m.id === user.id && m.status === 'Active');
+      if (existing) {
+        existing.leftDate = getTodayDate();
+        existing.status = 'Left';
+      } else {
+        stats.members.unshift({
+          id: user.id,
+          name: fullName,
+          joinedDate: '-',
+          leftDate: getTodayDate(),
+          status: 'Left'
+        });
+      }
       saveData();
     }
   }
