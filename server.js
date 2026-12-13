@@ -54,7 +54,8 @@ app.post('/webhook', async (req, res) => {
     const user = member.new_chat_member.user;
     const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'User';
 
-    if ((oldS === 'left' || oldS === 'kicked') && newS === 'member') {
+    if (oldS !== 'member' && newS === 'member') {
+      
       stats.joined++;
       stats.members.unshift({
         id: user.id,
